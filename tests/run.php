@@ -83,6 +83,17 @@ check('lzw clear: KwKwK after clear', 1, preg_match('/\[5\] 6\(bits:3\) => \[3\]
 check('lzw clear: end code width', 1, preg_match('/\[6\] 5\(bits:3\) => <endCode>\n/', $out));
 
 /*
+ * LZW dump: code width is reset on ClearCode
+ *   min code size 2: CLEAR 1 1 1 (width grows to 4) CLEAR(4) 2 END => widths 3
+ */
+$lzw = lzwcodes(array(array(4, 3), array(1, 3), array(1, 3), array(1, 3), array(4, 4), array(2, 3), array(5, 3)));
+ob_start();
+IO_GIF_LZW::dumpLZWCode($lzw, 2, 100);
+$out = ob_get_clean();
+check('lzw clear: width before clear', 1, preg_match('/\[4\] 4\(bits:4\) => <clearCode>\n/', $out));
+check('lzw clear: width reset', 1, preg_match('/\[5\] 2\(bits:3\) => \[3\] 02\n/', $out));
+
+/*
  * parse: extension data does not leak into the next extension block
  */
 $gif = parseGIF(gif($gce.$app.image()));

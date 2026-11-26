@@ -10,6 +10,7 @@ class IO_GIF_LZW {
     static function dumpLZWCode($LZWcode, $codeBits, $indicesSize) {
         $bit = new IO_Bit();
         $bit->input($LZWcode);
+        $minCodeBits = $codeBits;
         $clearCode = pow(2, $codeBits);
         $endCode   = $clearCode + 1;
         $nextCode  = $endCode   + 1;
@@ -20,7 +21,8 @@ class IO_GIF_LZW {
         $indicesProgress = 0;
         $w = null;
         for ($i = 0; $bit->hasNextData(0); $i++) {
-            $code = $bit->getUIBitsLSB($codeBits+1);
+            $readBits = $codeBits + 1;
+            $code = $bit->getUIBitsLSB($readBits);
             if ($code === $clearCode) {
                 // echo "=====  ClearCode\n";
                 $dictionaryTable = [];
@@ -31,6 +33,7 @@ class IO_GIF_LZW {
                 $dictionaryTable [] = null; // EndCode
                 $output = [];
                 $w = null;
+                $codeBits = $minCodeBits;
             } else if ($code === $endCode) {
                 // echo "===== EndCode\n";
                 $finish = true;
@@ -46,9 +49,9 @@ class IO_GIF_LZW {
                 }
                 $w = $output;
             }
-            $digits = ceil(($codeBits+1)/4);
+            $digits = ceil($readBits/4);
             printf("    [%d] %0{$digits}X(bits:%d) =>",
-                   $i, $code, $codeBits+1);
+                   $i, $code, $readBits);
             if ($code === $clearCode) {
                 echo " <clearCode>\n";
             } else if ($code === $endCode) {
