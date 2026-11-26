@@ -4,7 +4,7 @@ IO_GIF
 English version: [README.en.md](README.en.md)
 
 GIF バイナリをブロック単位で解釈・ダンプ・再構築する為のライブラリです。IO_Bit が必要です。
-ヘッダ・カラーテーブル・拡張ブロック (Graphic Control, Application, Comment)・画像ブロックを読み、
+ヘッダ・カラーテーブル・拡張ブロック (Graphic Control, Application, Comment, Plain Text, 未知のものは生データのまま)・画像ブロックを読み、
 値を変えて GIF に書き戻せます。画像の LZW 符号を 1 コードずつ表示することもできます (画素のデコードはしません)。
 利用に制限はかけません。コピーも改変もご自由にどうぞ。MIT ライセンスにしました。
 自分の環境だと動かないとか、機能が欲しいとかいった要望があれば連絡下さい。
@@ -104,16 +104,15 @@ file_put_contents('output.gif', $gif->build());
 - `parse()` は、ヘッダ (`Signature`, `Version`)・論理画面 (`Screen`, `GlobalColorTableFlag` など)・`GlobalColorTable` をプロパティに、
   その後のブロックを Trailer (0x3B) まで `BlockList` に並べる。
 - `BlockList` の各要素は `BlockLabel` (0x21 拡張, 0x2C 画像, 0x3B 終端) を持つ。
-  - 拡張ブロック: `ExtensionLabel` と、解釈した値の `ExtensionData` (Graphic Control は `DisposalMethod` `DelayTime` など、Application は `ApplicationIdentifier` とサブブロックの配列 `ApplicationData`、Comment は `CommentData`)。
+  - 拡張ブロック: `ExtensionLabel` と、解釈した値の `ExtensionData` (Graphic Control は `DisposalMethod` `DelayTime` など、Application は `ApplicationIdentifier` とサブブロックの配列 `ApplicationData`、Comment は全サブブロックを連結した `CommentData` と各サブブロックの長さ `SubBlockSizeArray`、Plain Text はヘッダの値 (`TextGridLeftPosition` `CharacterCellWidth` など) とサブブロックの配列 `PlainTextData`、未知の拡張は最初のブロック `Data` とサブブロックの配列 `SubBlockData`)。
   - 画像ブロック: `ImageDescriptor` (位置・大きさ・フラグ)、`LocalColorTable`、`LZWMinimumCodeSize`、サブブロックを連結した `LZWcode` と各サブブロックの長さ `SubBlockSizeArray`。
-- `build()` はこれらの値から GIF を作り直す。カラーテーブルの大きさのフィールドは配列の要素数から計算し、`LZWcode` は `SubBlockSizeArray` の長さで区切り直す。
+- `build()` はこれらの値から GIF を作り直す。カラーテーブルの大きさのフィールドは配列の要素数から計算し、`LZWcode` は `SubBlockSizeArray` の長さで区切り直す。`CommentData` は、全体の長さが変わっていなければ `SubBlockSizeArray` で、変わっていれば 255 バイトずつに区切る。
   編集していなければ、`parse()` → `build()` で元と同じバイト列になる。
 - カラーテーブルは `[R, G, B]` の配列の配列。
 
 # 既知の制限
 
-- Comment 拡張は最初のサブブロックしか読まない。2 つ以上のサブブロックを持つ Comment (255 バイトを超えるもの) や、Plain Text 拡張・未知の拡張があると、`parse()` は読む位置がずれて、標準出力にメッセージを出し `exit(0)` でプロセスを終える。
-- `build()` も、Graphic Control / Application / Comment 以外の拡張があると `exit(0)` する。
+- 未知のブロックラベル (0x21, 0x2C, 0x3B 以外) があると、`parse()` / `build()` は `Exception` を投げる (gifdump.php と gifcopy.php はメッセージを標準エラーに出し、終了コード 1 で終わる)。
 - `build()` はカラーテーブルを 2 のべき乗の色数に揃えないので、色数を変えた場合は自分で揃える必要がある。ローカルカラーテーブルの有無のフラグは `ImageDescriptor` の値をそのまま使う。
 - Graphic Control の予約ビットは 0 で書き出す。
 - 画素のデコード・エンコードはしない (LZW 符号の表示のみ)。
