@@ -18,6 +18,16 @@ class IO_GIF {
     var $GlobalColorTable = null;
     var $BlockList;
     var $gifdata;
+    var $Screen;
+    var $GlobalColorTableFlag;
+    var $ColorResolution;
+    var $SortFlag;
+    var $SizeOfGlobalColorTable;
+    var $BackgroundColorIndex;
+    var $PixelAspectRatio;
+    var $header_byte_size;
+    var $globalcolortable_byte_offset;
+    var $globalcolortable_byte_size;
     
     function parse($gifdata) {
         $bit = new IO_Bit();

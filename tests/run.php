@@ -107,5 +107,20 @@ restore_error_handler();
 check('dump without lzwcode: no warning', array(), $errors);
 check('dump without lzwcode: no LZW dump', false, strpos($out, 'ClearCode:'));
 
+/*
+ * no dynamic property creation (deprecated since PHP 8.2)
+ */
+$errors = array();
+set_error_handler(function ($no, $str) use (&$errors) {
+    $errors[] = $str;
+    return true;
+});
+$gif = parseGIF(gif($gce.$app.image()));
+$gif->build();
+$lzw = new IO_GIF_LZW();
+$lzw->DGifSetupDecompress(2);
+restore_error_handler();
+check('no dynamic property', array(), $errors);
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);

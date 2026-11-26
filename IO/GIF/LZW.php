@@ -78,6 +78,19 @@ class IO_GIF_LZW {
     const LZ_BITS      = 12;
     var $_data;
     var $_data_offset;
+    var $BitsPerPixel;
+    var $ClearCode;
+    var $EOFCode;
+    var $RunningCode;
+    var $RunningBits;
+    var $MaxCode1;
+    var $StackPtr;
+    var $LastCode;
+    var $CrntShiftState;
+    var $CrntShiftDWord;
+    var $Stack;
+    var $Suffix;
+    var $Prefix;
     function DGifBufferedInput() {
         if (strlen($this->_data) <= $this->_data_offset) {
             throw new Exception("D_GIF_ERR_READ_FAILED");
