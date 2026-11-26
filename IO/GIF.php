@@ -86,7 +86,11 @@ class IO_GIF {
                 $extensionData = $bit->getData($extensionDataSize);
                 $bit_block = new IO_Bit();
                 $bit_block->input($extensionData);
-                $has_subblock = false;
+                $subBlockData = array();
+                while (($subBlockSize = $bit->getUI8()) > 0) {
+                    $subBlockData []= $bit->getData($subBlockSize);
+                }
+                $subblock_label = 'SubBlockData';
                 switch ($extensionBlockLabel) {
                 case 0xF9: // Graphic Control
                     $extensionBlock['Reserved'] = $bit_block->getUIBits(3);
@@ -95,29 +99,41 @@ class IO_GIF {
                     $extensionBlock['TransparentColorFlag'] = $bit_block->getUIBit();
                     $extensionBlock['DelayTime'] = $bit_block->getUI16LE();
                     $extensionBlock['TransparentColorIndex'] = $bit_block->getUI8();
+                    if (count($subBlockData) === 0) {
+                        $subblock_label = null; // Graphic Control has no sub-block
+                    }
                     break;
                 case 0xFF: // Application Extension
                     $extensionBlock['ApplicationIdentifier'] = $bit_block->getData(8);
                     $extensionBlock['ApplicationAuthenticationCode'] = $bit_block->getData(3);
-                    $has_subblock = true;
                     $subblock_label = 'ApplicationData';
                     break;
                 case 0xFE: // Comment Extension
-                    $extensionBlock['CommentData'] = $extensionData;
+                    $extensionBlock['CommentData'] = $extensionData.implode('', $subBlockData);
+                    $subBlockSizeArray = array($extensionDataSize);
+                    foreach ($subBlockData as $subBlock) {
+                        $subBlockSizeArray []= strlen($subBlock);
+                    }
+                    $extensionBlock['SubBlockSizeArray'] = $subBlockSizeArray;
+                    $subblock_label = null;
+                    break;
+                case 0x01: // Plain Text Extension
+                    $extensionBlock['TextGridLeftPosition'] = $bit_block->getUI16LE();
+                    $extensionBlock['TextGridTopPosition'] = $bit_block->getUI16LE();
+                    $extensionBlock['TextGridWidth'] = $bit_block->getUI16LE();
+                    $extensionBlock['TextGridHeight'] = $bit_block->getUI16LE();
+                    $extensionBlock['CharacterCellWidth'] = $bit_block->getUI8();
+                    $extensionBlock['CharacterCellHeight'] = $bit_block->getUI8();
+                    $extensionBlock['TextForegroundColorIndex'] = $bit_block->getUI8();
+                    $extensionBlock['TextBackgroundColorIndex'] = $bit_block->getUI8();
+                    $subblock_label = 'PlainTextData';
                     break;
                 default:
-                    echo "default($blockLabel)\n";
                     $extensionBlock['Data'] = $extensionData;
                     break;
                 }
-                if ($has_subblock) {
-                    $subBlockData = array();
-                    while (($subBlockSize = $bit->getUI8()) > 0) {
-                        $subBlockData []= $bit->getData($subBlockSize);
-                    }
+                if (is_null($subblock_label) === false) {
                     $extensionBlock[$subblock_label] = $subBlockData;
-                } else {
-                    $bit->getUI8(); // $extensionBlockTrailer
                 }
                 $block['ExtensionData'] = $extensionBlock;
                 break;
@@ -229,6 +245,16 @@ class IO_GIF {
                     echo " (Comment Extension)\n";
                     echo "    CommentData:".$extensionData['CommentData']."\n";
                     break;
+                case 0x01: // Plain Text Extension
+                    echo " (Plain Text Extension)\n";
+                    echo "    TextGridLeftPosition:{$extensionData['TextGridLeftPosition']} TextGridTopPosition:{$extensionData['TextGridTopPosition']} TextGridWidth:{$extensionData['TextGridWidth']} TextGridHeight:{$extensionData['TextGridHeight']}\n";
+                    echo "    CharacterCellWidth:{$extensionData['CharacterCellWidth']} CharacterCellHeight:{$extensionData['CharacterCellHeight']} TextForegroundColorIndex:{$extensionData['TextForegroundColorIndex']} TextBackgroundColorIndex:{$extensionData['TextBackgroundColorIndex']}\n";
+                    echo "    PlainTextData:".implode('', $extensionData['PlainTextData'])."\n";
+                    break;
+                default:
+                    echo " (Unknown Extension)\n";
+                    echo "    Data.len:".strlen($extensionData['Data'])." SubBlockData.count:".count($extensionData['SubBlockData'])."\n";
+                    break;
                 }
                 break;
             case 0x2C: // Image Separator
@@ -308,7 +334,6 @@ class IO_GIF {
                 break;
             }
             $bit->putUI8($separator);
-            $has_subblock = false;
             switch ($separator) {
             case 0x21: // Extension
                 $extensionBlockLabel = $block['ExtensionLabel'];
@@ -316,6 +341,10 @@ class IO_GIF {
                 $bit->putUI8($extensionBlockLabel);
                 $extensionBlock = $block['ExtensionData'];
                 $bit_block = new IO_Bit();
+                $subBlockData = array();
+                if (isset($extensionBlock['SubBlockData'])) {
+                    $subBlockData = $extensionBlock['SubBlockData'];
+                }
                 switch ($extensionBlockLabel) {
                 case 0xF9: // Graphic Control
                     $bit_block->putUIBits(0, 3); // Reserved
@@ -328,16 +357,39 @@ class IO_GIF {
                 case 0xFF: // Application Extension
                     $bit_block->putData($extensionBlock['ApplicationIdentifier'], 8);
                     $bit_block->putData($extensionBlock['ApplicationAuthenticationCode'], 3);
-                    $has_subblock = true;
-                    $subblock_label = 'ApplicationData';
+                    $subBlockData = $extensionBlock['ApplicationData'];
                     break;
                 case 0xFE: // Comment Extension
-                    $bit_block->putData($extensionBlock['CommentData']);
+                    $commentData = $extensionBlock['CommentData'];
+                    $sizes = array();
+                    if (isset($extensionBlock['SubBlockSizeArray'])) {
+                        $sizes = $extensionBlock['SubBlockSizeArray'];
+                    }
+                    if (array_sum($sizes) === strlen($commentData)) {
+                        $subBlockData = array();
+                        $offset = 0;
+                        foreach ($sizes as $size) {
+                            $subBlockData []= substr($commentData, $offset, $size);
+                            $offset += $size;
+                        }
+                    } else {
+                        $subBlockData = str_split($commentData, 255);
+                    }
+                    $bit_block->putData((string) array_shift($subBlockData));
+                    break;
+                case 0x01: // Plain Text Extension
+                    $bit_block->putUI16LE($extensionBlock['TextGridLeftPosition']);
+                    $bit_block->putUI16LE($extensionBlock['TextGridTopPosition']);
+                    $bit_block->putUI16LE($extensionBlock['TextGridWidth']);
+                    $bit_block->putUI16LE($extensionBlock['TextGridHeight']);
+                    $bit_block->putUI8($extensionBlock['CharacterCellWidth']);
+                    $bit_block->putUI8($extensionBlock['CharacterCellHeight']);
+                    $bit_block->putUI8($extensionBlock['TextForegroundColorIndex']);
+                    $bit_block->putUI8($extensionBlock['TextBackgroundColorIndex']);
+                    $subBlockData = $extensionBlock['PlainTextData'];
                     break;
                 default:
-                    echo "default($blockLabel)\n";
-                    $extensionBlock['Data'] = $extensionData;
-                    exit(0);
+                    $bit_block->putData($extensionBlock['Data']);
                     break;
                 }
                 $extensionData = $bit_block->output();
@@ -345,12 +397,10 @@ class IO_GIF {
                 $bit->putUI8($extensionDataSize);
                 $bit->putData($extensionData, $extensionDataSize);
 
-                if ($has_subblock) {
-                    foreach ($extensionBlock[$subblock_label] as $subBlock) {
-                        $subBlockSize = strlen($subBlock);
-                        $bit->putUI8($subBlockSize);
-                        $bit->putData($subBlock);
-                    }
+                foreach ($subBlockData as $subBlock) {
+                    $subBlockSize = strlen($subBlock);
+                    $bit->putUI8($subBlockSize);
+                    $bit->putData($subBlock);
                 }
                 $bit->putUI8(0); // $extensionBlockTrailer
                 break;

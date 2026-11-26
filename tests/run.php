@@ -144,5 +144,37 @@ check('dump GCE newline', 1, preg_match('/TransparentColorIndex:0\nBlockLabel:/'
 check('dump Application newline', 1, preg_match('/ApplicationData.count:1\nBlockLabel:/', $out));
 check('dump Comment newline', 1, preg_match('/CommentData:hello\nBlockLabel:/', $out));
 
+/*
+ * Comment / Plain Text / unknown extensions: all sub-blocks are read and written back
+ */
+$comment = str_repeat('a', 200).str_repeat('b', 100);
+$com2 = "\x21\xFE".chr(200).substr($comment, 0, 200).chr(100).substr($comment, 200)."\x00"; // 2 sub-blocks
+$ptx = "\x21\x01\x0C".pack('vvvv', 1, 2, 16, 8)."\x08\x08\x01\x00"."\x05Hello\x06 World\x00"; // Plain Text
+$unk = "\x21\x99\x03abc\x02de\x00"; // unknown extension
+$data = gif($com2.$ptx.$unk.image());
+ob_start();
+$gif = parseGIF($data);
+$out = ob_get_clean();
+check('extensions: parse prints nothing', '', $out);
+check('extensions: block count', 5, count($gif->BlockList));
+$ext = $gif->BlockList[0]['ExtensionData'];
+check('comment: CommentData', $comment, $ext['CommentData']);
+check('comment: SubBlockSizeArray', array(200, 100), $ext['SubBlockSizeArray']);
+$ext = $gif->BlockList[1]['ExtensionData'];
+check('plain text: header', array(1, 2, 16, 8, 8, 8, 1, 0), array($ext['TextGridLeftPosition'], $ext['TextGridTopPosition'], $ext['TextGridWidth'], $ext['TextGridHeight'], $ext['CharacterCellWidth'], $ext['CharacterCellHeight'], $ext['TextForegroundColorIndex'], $ext['TextBackgroundColorIndex']));
+check('plain text: PlainTextData', array('Hello', ' World'), $ext['PlainTextData']);
+$ext = $gif->BlockList[2]['ExtensionData'];
+check('unknown ext: Data', 'abc', $ext['Data']);
+check('unknown ext: SubBlockData', array('de'), $ext['SubBlockData']);
+check('extensions: build round trip', bin2hex($data), bin2hex($gif->build()));
+ob_start();
+$gif->dump(array());
+$out = ob_get_clean();
+check('dump Plain Text', 1, preg_match('/\(Plain Text Extension\)\n.*TextGridWidth:16 .*\n.*CharacterCellWidth:8 .*\n    PlainTextData:Hello World\nBlockLabel:/', $out));
+check('dump unknown ext', 1, preg_match('/ExtensionLabel:0x99 \(Unknown Extension\)\n    Data.len:3 SubBlockData.count:1\nBlockLabel:/', $out));
+// comment with a changed length is split into 255-byte sub-blocks
+$gif->BlockList[0]['ExtensionData']['CommentData'] = str_repeat('c', 400);
+check('comment: edited build', bin2hex(gif("\x21\xFE\xFF".str_repeat('c', 255)."\x91".str_repeat('c', 145)."\x00".$ptx.$unk.image())), bin2hex($gif->build()));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
