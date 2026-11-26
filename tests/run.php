@@ -1,0 +1,75 @@
+<?php
+/*
+ * regression tests (no dependency)
+ * usage: php tests/run.php
+ *   IO_Bit is loaded from vendor/ (composer install) or include_path.
+ */
+
+$root = dirname(dirname(__FILE__));
+if (is_readable($root.'/vendor/autoload.php')) {
+    require_once $root.'/vendor/autoload.php';
+}
+set_include_path($root.PATH_SEPARATOR.get_include_path());
+require_once 'IO/GIF.php';
+
+$failed = 0;
+$passed = 0;
+
+function check($name, $expect, $actual) {
+    global $failed, $passed;
+    if ($expect === $actual) {
+        $passed++;
+        return;
+    }
+    $failed++;
+    echo "FAIL: $name".PHP_EOL;
+    echo "  expect: ".var_export($expect, true).PHP_EOL;
+    echo "  actual: ".var_export($actual, true).PHP_EOL;
+}
+
+// LZW codes (LSB first) with explicit code widths: array(array(code, bits), ...)
+function lzwcodes($codes) {
+    $bit = new IO_Bit();
+    foreach ($codes as $c) {
+        $bit->putUIBitsLSB($c[0], $c[1]);
+    }
+    return $bit->output();
+}
+
+function subblocks($data) {
+    $out = '';
+    foreach (str_split($data, 255) as $s) {
+        $out .= chr(strlen($s)).$s;
+    }
+    return $out."\0";
+}
+
+// 2x2 image, min code size 2: CLEAR 0 0 0 0 END
+function image() {
+    $lzw = lzwcodes(array(array(4, 3), array(0, 3), array(0, 3), array(0, 3), array(0, 4), array(5, 4)));
+    return "\x2C".pack('vvvv', 0, 0, 2, 2)."\0"."\x02".subblocks($lzw);
+}
+
+// 2x2 screen, 2-color global color table
+function gif($blocks) {
+    return "GIF89a".pack('vv', 2, 2)."\x80\0\0"."\0\0\0\xff\xff\xff".$blocks."\x3B";
+}
+
+function parseGIF($data) {
+    $gif = new IO_GIF();
+    $gif->parse($data);
+    return $gif;
+}
+
+$gce = "\x21\xF9\x04\x00\x0A\x00\x00\x00"; // Graphic Control, DelayTime:10
+$app = "\x21\xFF\x0BNETSCAPE2.0\x03\x01\x00\x00\x00"; // Application, loop
+
+/*
+ * build: Trailer is written once
+ */
+$data = gif($gce.$app.image());
+$gif = parseGIF($data);
+check('build round trip', bin2hex($data), bin2hex($gif->build()));
+
+echo "passed: $passed, failed: $failed".PHP_EOL;
+exit($failed ? 1 : 0);

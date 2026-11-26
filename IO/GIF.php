@@ -293,10 +293,10 @@ class IO_GIF {
         }
         foreach ($this->BlockList as $block) {
             $separator = $block['BlockLabel'];
-            $bit->putUI8($separator);
             if ($separator === 0x3B) { // Trailer (End of GIF Data Stream)
                 break;
             }
+            $bit->putUI8($separator);
             $has_subblock = false;
             switch ($separator) {
             case 0x21: // Extension
