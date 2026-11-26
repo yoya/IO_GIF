@@ -218,16 +218,16 @@ class IO_GIF {
                 case 0xF9: // Graphic Control
                     echo " (Graphic Control)\n";
                     echo "    DisposalMethod:{$extensionData['DisposalMethod']} UserInputFlag:{$extensionData['UserInputFlag']}\n";
-                    echo "    TransparentColorFlag:{$extensionData['TransparentColorFlag']} DelayTime:{$extensionData['DelayTime']} TransparentColorIndex:{$extensionData['TransparentColorIndex']}";
+                    echo "    TransparentColorFlag:{$extensionData['TransparentColorFlag']} DelayTime:{$extensionData['DelayTime']} TransparentColorIndex:{$extensionData['TransparentColorIndex']}\n";
                     break;
                 case 0xFF: // Application Extension
                     echo " (Application Extension)\n";
                     echo "    ApplicationIdentifier:{$extensionData['ApplicationIdentifier']} ApplicationAuthenticationCode:{$extensionData['ApplicationAuthenticationCode']}\n";
-                    echo "    ApplicationData.count:".count($extensionData['ApplicationData']);
+                    echo "    ApplicationData.count:".count($extensionData['ApplicationData'])."\n";
                     break;
                 case 0xFE: // Comment Extension
                     echo " (Comment Extension)\n";
-                    echo "    CommentData:".$extensionData['CommentData'];
+                    echo "    CommentData:".$extensionData['CommentData']."\n";
                     break;
                 }
                 break;

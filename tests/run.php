@@ -133,5 +133,16 @@ $lzw->DGifSetupDecompress(2);
 restore_error_handler();
 check('no dynamic property', array(), $errors);
 
+/*
+ * dump: each extension ends with a newline
+ */
+$com = "\x21\xFE\x05hello\x00"; // Comment
+ob_start();
+parseGIF(gif($gce.$app.$com.image()))->dump(array());
+$out = ob_get_clean();
+check('dump GCE newline', 1, preg_match('/TransparentColorIndex:0\nBlockLabel:/', $out));
+check('dump Application newline', 1, preg_match('/ApplicationData.count:1\nBlockLabel:/', $out));
+check('dump Comment newline', 1, preg_match('/CommentData:hello\nBlockLabel:/', $out));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
