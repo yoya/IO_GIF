@@ -65,6 +65,7 @@ class IO_GIF {
             case 0x3B: // Trailer (End of GIF Data Stream)
                 break;
             case 0x21: // Extension
+                $extensionBlock = array();
                 $extensionBlockLabel = $bit->getUI8();
                 $block['ExtensionLabel'] = $extensionBlockLabel;
                 $extensionDataSize = $bit->getUI8();

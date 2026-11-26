@@ -82,5 +82,12 @@ $out = ob_get_clean();
 check('lzw clear: KwKwK after clear', 1, preg_match('/\[5\] 6\(bits:3\) => \[3\] 02 02\n/', $out));
 check('lzw clear: end code width', 1, preg_match('/\[6\] 5\(bits:3\) => <endCode>\n/', $out));
 
+/*
+ * parse: extension data does not leak into the next extension block
+ */
+$gif = parseGIF(gif($gce.$app.image()));
+check('ext leak: GCE keys', array('Reserved', 'DisposalMethod', 'UserInputFlag', 'TransparentColorFlag', 'DelayTime', 'TransparentColorIndex'), array_keys($gif->BlockList[0]['ExtensionData']));
+check('ext leak: Application keys', array('ApplicationIdentifier', 'ApplicationAuthenticationCode', 'ApplicationData'), array_keys($gif->BlockList[1]['ExtensionData']));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
