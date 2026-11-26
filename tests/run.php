@@ -71,5 +71,16 @@ $data = gif($gce.$app.image());
 $gif = parseGIF($data);
 check('build round trip', bin2hex($data), bin2hex($gif->build()));
 
+/*
+ * LZW dump: previous string is reset on ClearCode
+ *   min code size 2: CLEAR 1 1 CLEAR 2 6 END => 01 01 02 (02 02)
+ */
+$lzw = lzwcodes(array(array(4, 3), array(1, 3), array(1, 3), array(4, 3), array(2, 3), array(6, 3), array(5, 3)));
+ob_start();
+IO_GIF_LZW::dumpLZWCode($lzw, 2, 100);
+$out = ob_get_clean();
+check('lzw clear: KwKwK after clear', 1, preg_match('/\[5\] 6\(bits:3\) => \[3\] 02 02\n/', $out));
+check('lzw clear: end code width', 1, preg_match('/\[6\] 5\(bits:3\) => <endCode>\n/', $out));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);

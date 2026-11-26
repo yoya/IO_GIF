@@ -30,6 +30,7 @@ class IO_GIF_LZW {
                 $dictionaryTable [] = null; // ClearCode
                 $dictionaryTable [] = null; // EndCode
                 $output = [];
+                $w = null;
             } else if ($code === $endCode) {
                 // echo "===== EndCode\n";
                 $finish = true;
