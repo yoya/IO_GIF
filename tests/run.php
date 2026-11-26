@@ -176,5 +176,29 @@ check('dump unknown ext', 1, preg_match('/ExtensionLabel:0x99 \(Unknown Extensio
 $gif->BlockList[0]['ExtensionData']['CommentData'] = str_repeat('c', 400);
 check('comment: edited build', bin2hex(gif("\x21\xFE\xFF".str_repeat('c', 255)."\x91".str_repeat('c', 145)."\x00".$ptx.$unk.image())), bin2hex($gif->build()));
 
+/*
+ * unknown separator: parse and build throw an Exception (no output, no exit)
+ */
+$e = null;
+ob_start();
+try {
+    parseGIF(gif(image()."\x41"));
+} catch (Exception $e) {
+}
+$out = ob_get_clean();
+check('parse unknown separator: exception', 'Unknown Separator(65) at byte offset 35', $e ? $e->getMessage() : null);
+check('parse unknown separator: no output', '', $out);
+$gif = parseGIF(gif(image()));
+array_unshift($gif->BlockList, array('BlockLabel' => 0x41));
+$e = null;
+ob_start();
+try {
+    $gif->build();
+} catch (Exception $e) {
+}
+$out = ob_get_clean();
+check('build unknown separator: exception', 'Unknown Separator(65)', $e ? $e->getMessage() : null);
+check('build unknown separator: no output', '', $out);
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);

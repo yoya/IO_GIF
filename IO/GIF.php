@@ -174,10 +174,7 @@ class IO_GIF {
                 $block['LZWcode'] = $LZWcode;
                 break;
             default:
-                echo "Unknown Separator($separator)\n";
-                print_r($bit->getOffset()); echo "\n";
-                exit(0);
-                break;
+                throw new Exception("Unknown Separator($separator) at byte offset $byte_offset");
             }
             list($byte_offset2, $dummy) = $bit->getOffset();
             $block['byte_size'] = $byte_offset2 - $byte_offset;
@@ -459,10 +456,7 @@ class IO_GIF {
                 $bit->putUI8(0); // Sub-block Trailer
                 break;
             default:
-                fprintf(STDERR, "Warning: Unknown Separator($separator)\n");
-                print_r($bit->getOffset()); echo "\n";
-                exit(0);
-                break;
+                throw new Exception("Unknown Separator($separator)");
             }
         }
         $bit->putUI8(0x3B); // Trailer (End of GIF Data Stream)

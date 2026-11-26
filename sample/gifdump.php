@@ -24,5 +24,10 @@ $opts['lzwcode']  = isset($options['z']);
 
 $gifdata = file_get_contents($filename);
 $gif = new IO_GIF();
-$gif->parse($gifdata);
+try {
+    $gif->parse($gifdata);
+} catch (Exception $e) {
+    fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+}
 $gif->dump($opts);
