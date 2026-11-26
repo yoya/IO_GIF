@@ -238,7 +238,7 @@ class IO_GIF {
                 echo "\n";
                 $LZWcode = $block['LZWcode'];
                 echo "    LZWcode.len:".strlen($LZWcode)."\n";
-                if ($opts["lzwcode"]) {
+                if (! empty($opts['lzwcode'])) {
                     $indicesSize = $desc['Width'] * $desc['Height'];
                     $lzw = new IO_GIF_LZW();
                     $lzw->dumpLZWCode($LZWcode, $LZWMinCodeSize, $indicesSize);

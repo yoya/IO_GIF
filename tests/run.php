@@ -89,5 +89,23 @@ $gif = parseGIF(gif($gce.$app.image()));
 check('ext leak: GCE keys', array('Reserved', 'DisposalMethod', 'UserInputFlag', 'TransparentColorFlag', 'DelayTime', 'TransparentColorIndex'), array_keys($gif->BlockList[0]['ExtensionData']));
 check('ext leak: Application keys', array('ApplicationIdentifier', 'ApplicationAuthenticationCode', 'ApplicationData'), array_keys($gif->BlockList[1]['ExtensionData']));
 
+/*
+ * dump: lzwcode option may be omitted
+ */
+$errors = array();
+set_error_handler(function ($no, $str) use (&$errors) {
+    if ($no !== E_DEPRECATED) {
+        $errors[] = $str;
+    }
+    return true;
+});
+$gif = parseGIF(gif(image()));
+ob_start();
+$gif->dump(array('hexdump' => false));
+$out = ob_get_clean();
+restore_error_handler();
+check('dump without lzwcode: no warning', array(), $errors);
+check('dump without lzwcode: no LZW dump', false, strpos($out, 'ClearCode:'));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
