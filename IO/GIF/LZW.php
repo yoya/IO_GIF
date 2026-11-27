@@ -185,7 +185,7 @@ class IO_GIF_LZW {
                 $LastCode = $this->LastCode = self::NO_SUCH_CODE;
             } else {
                 if ($CrntCode < $ClearCode) {
-                    printf("%02X => [$i] %02X\n", $CrntCode, $CrntCode,);
+                    printf("%02X => [$i] %02X\n", $CrntCode, $CrntCode);
                     $i++;
                 } else {
                     if ($Prefix[$CrntCode] === self::NO_SUCH_CODE) {
