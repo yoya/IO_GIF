@@ -128,3 +128,9 @@ IO_Bit は vendor/ (composer install) か include_path から読み込みます�
 # Reference
 
 - https://www.w3.org/Graphics/GIF/spec-gif89a.txt
+
+## IO_Bit の利用箇所
+
+画面の幅と高さは `getUI16LE()` で読みます。LZW コードのダンプでは `getUIBitsLSB()` で下位ビットからコードを取り出します。
+
+[IO_Bit Wiki](https://github.com/yoya/IO_Bit/wiki)
