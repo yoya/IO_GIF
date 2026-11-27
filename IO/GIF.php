@@ -1,7 +1,7 @@
 <?php
 
 /*
-  IO_GIF class - v3.1.0
+  IO_GIF class - v3.1.1
   (c) 2011/12/30 yoya@awm.jp
  */
 
