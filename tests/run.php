@@ -456,5 +456,26 @@ checkThrows('parse truncated image descriptor', function () { parseGIF(substr(da
 checkThrows('parse truncated extension', function () { parseGIF(substr(dataFile('ext.gif'), 0, 100)); });
 checkThrows('parse missing sub-block terminator', function () { parseGIF(substr(dataFile('ext.gif'), 0, 13 + 2 + 256 + 46)); });
 
+// sample/gifdump.php, sample/gifcopy.php
+foreach (array('gct87a.gif', 'anim.gif', 'ext.gif') as $name) {
+    $f = "$dataDir/$name";
+    list($status, $out, $err) = runPHP(array($root.'/sample/gifdump.php', '-f', $f));
+    check("gifdump $name", array(0, '', 1), array($status, $err, preg_match('/^Signature:GIF Version:8[79]a\n/', $out)));
+    list($status, $out, $err) = runPHP(array($root.'/sample/gifdump.php', '-h', '-z', '-f', $f));
+    check("gifdump -h -z $name", array(0, '', 1), array($status, $err, preg_match('/CodeBits:\d+ ClearCode:/', $out)));
+    list($status, $out, $err) = runPHP(array($root.'/sample/gifcopy.php', $f));
+    check("gifcopy $name", array(0, '', md5(dataFile($name))), array($status, $err, md5($out)));
+}
+foreach (array('truncated.gif', 'notrailer.gif') as $name) {
+    list($status, $out, $err) = runPHP(array($root.'/sample/gifdump.php', '-f', "$dataDir/$name"));
+    check("gifdump $name fails", array(1, '', 1), array($status, $out, preg_match('/^get\w+: \d+ < \d+ \+ \d+\n$/', $err)));
+    list($status, $out, $err) = runPHP(array($root.'/sample/gifcopy.php', "$dataDir/$name"));
+    check("gifcopy $name fails", array(1, ''), array($status, $out));
+}
+list($status, $out, $err) = runPHP(array($root.'/sample/gifdump.php'));
+check('gifdump usage', array(1, 1), array($status, preg_match('/^Usage:/', $out)));
+list($status, $out, $err) = runPHP(array($root.'/sample/gifcopy.php'));
+check('gifcopy usage', array(1, 1), array($status, preg_match('/^Usage:/', $out)));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
