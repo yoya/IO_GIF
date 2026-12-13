@@ -52,6 +52,7 @@ class IO_GIF {
         list($this->header_byte_size, $dummy) = $bit->getOffset();
         $this->globalcolortable_byte_offset = $this->header_byte_size;
         // Global Color Table
+        $this->GlobalColorTable = null;
         if ($this->GlobalColorTableFlag) {
             $globalColorTable = array();
             $colorTableSize = pow(2, $this->SizeOfGlobalColorTable+1);

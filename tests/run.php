@@ -477,5 +477,12 @@ check('gifdump usage', array(1, 1), array($status, preg_match('/^Usage:/', $out)
 list($status, $out, $err) = runPHP(array($root.'/sample/gifcopy.php'));
 check('gifcopy usage', array(1, 1), array($status, preg_match('/^Usage:/', $out)));
 
+$gif = new IO_GIF();
+$gif->parse(file_get_contents(__DIR__.'/data/anim.gif'));
+$second = file_get_contents(__DIR__.'/data/ext.gif');
+$gif->parse($second);
+check('parse without a global palette clears the previous palette', null, $gif->GlobalColorTable);
+check('parse twice: no extra palette', $second, $gif->build());
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
